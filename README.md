@@ -1,12 +1,41 @@
 # Pitch Coach
 
-Practise out loud for interviews, presentations and pitches. See what people hear, then take the hard questions before the real day.
+**Practise out loud for interviews, presentations and pitches. See how you sound.**
+
+Pitch Coach draws your voice as you speak. The line rises with your pitch, thickens as you get louder and breaks when you pause.
 
 **[Try it in your browser](https://pitch-coach-shnm.vercel.app)** or [get the Android app](https://github.com/SH-Nihil-Mukkesh-25/pitch-coach/releases/latest). No login. You can start without an AI key.
 
-![The start page: say it out loud, see what they hear](docs/home.png)
+![Speak with an interview question, a labelled Kennedy voice sample and a two-minute time limit](docs/home.png)
 
-## Who it is for
+[Your first take](#your-first-take) · [Interview prep](#interview-prep-from-your-resume) · [How it works](#how-it-works) · [Privacy](#your-key-and-your-voice) · [Run locally](#run-it)
+
+## Your first take
+
+<table>
+<tr>
+<td width="32%" valign="top">
+<img src="docs/phone.png" alt="Dark mode during a practice answer, showing the question, timer, live voice line, pace, melody and pauses">
+</td>
+<td valign="middle">
+
+**Pick a question.** Open Speak and choose an interview, presentation or pitch. Try the suggested question or select **Type my own**.
+
+**Answer out loud.** Choose a time limit and start the microphone. Watch the line for a stretch where you went flat, rushed or let a sentence fade. **That part uses no AI at all.**
+
+**Listen back.** Select **I’m done** to see the report. Tap the line to hear that moment. Try one change and select **Go again**.
+
+**Compare takes.** History keeps past results on your device. Recordings are never stored.
+
+</td>
+</tr>
+</table>
+
+![Delivery score with pace, melody, pauses, endings, word choice and a voice line for playback](docs/report.png)
+
+<sub>Screens are from the website's automated test, which speaks with a computer voice and uses sample AI replies. The resume, job and presentation are fictional.</sub>
+
+## What are you getting ready for?
 
 | You have | What you do here |
 | --- | --- |
@@ -21,26 +50,24 @@ Practise out loud for interviews, presentations and pitches. See what people hea
 1. **Add your resume** as a PDF, a Word file or pasted text, and the job post if you have one.
 2. **Pick the interview.** HR round, behavioural, technical, your projects, system design, case and estimates, group discussion, viva, admission or scholarship, or a salary talk. Each has its own interviewer, questions and idea of a good answer.
 3. **See what is coming.** You get what counts in your favour, where they will push, an honest way to handle it, and eight questions. A question only says “from your resume” when those words are really in it.
-4. **Practise one at a time.** You see whether you answered it, which part was missing, and a stronger answer built from your own facts. Facts you did not give are left as [blanks] to fill in.
+4. **Practise one at a time.** You see whether you answered it, which part was missing, and a stronger answer built from your own facts. Facts you did not give are left as [blanks] to fill in. **Fill the [brackets] yourself.**
 5. **Sit the whole interview.** The interviewer has read your resume and the job, asks out loud, and follows up on what you say.
 
 Without a key you still get the built-in questions for all ten kinds, and your voice is measured.
 
-## How you sound
+## Q&A
 
-Your voice is drawn as one line: height is pitch, thickness is loudness, gaps are pauses. You see where you rushed, went flat, or let a sentence fade. **That part uses no AI at all.**
+The interviewer asks a question out loud. Answer it in your own words. When you pause, the interviewer can follow up on a detail you mentioned. The conversation stays below the live voice line.
 
-| Your answer, measured | The interviewer follows up |
+| During the interview | After the interview |
 | --- | --- |
-| ![A score, the voice line, and notes with quotes](docs/report.png) | ![A live practice interview with a follow-up question](docs/judge.png) |
-| **The verdict** | **Slide review** |
-| ![What worked, what is in doubt, and stronger answers](docs/verdict.png) | ![One fix, a line to say and a time for each slide](docs/slides.png) |
+| ![A follow-up about student interviews, with the exchange below the voice line](docs/judge.png) | ![The verdict, remaining doubts and a stronger answer to each question](docs/verdict.png) |
 
-On a phone, in dark mode:
+## Rehearse a presentation
 
-![Four phone screens](docs/phone.png)
+Open a PDF in **Slides**, choose your audience and set the time available. You can rehearse without a key. With your own AI key, you can also review each slide and take questions on the deck.
 
-<sub>Screens are from the website's automated test, which speaks with a computer voice and uses sample AI replies.</sub>
+![Two slides from a student project, with a suggested fix, speaking notes and time for each](docs/slides.png)
 
 ## How it works
 
@@ -57,7 +84,7 @@ Someone practising the night before needs to go again quickly, without anyone he
 | Practice anywhere | The website and the app share one engine, so both measure you the same way | Nothing to install, so a college lab computer works | Fits a last run in the corridor. The screen stays on while you talk |
 | It should feel real | Questions are spoken out loud, at a natural gap | There is room for slides, notes and the full written version | The question stays on screen while you answer |
 
-### The details
+### How a take becomes a score
 
 **One engine, two platforms.** All the listening is done by a small Rust library with no dependencies. The website runs it as WebAssembly on the browser's audio thread. The Flutter app calls the same code through `dart:ffi`. In a test with the same 34 second recording, all 20 measurements and all 686 points on the voice line came out identical on both.
 
@@ -123,7 +150,7 @@ flutter run
 
 You do not need any of that to get an APK. Every push to `main` builds one and puts it on the [releases page](https://github.com/SH-Nihil-Mukkesh-25/pitch-coach/releases/latest).
 
-## What is where
+## Project map
 
 | Folder | What is in it |
 | --- | --- |
@@ -132,7 +159,7 @@ You do not need any of that to get an APK. Every push to `main` builds one and p
 | `app/` | The Android app, in Flutter |
 | `docs/` | Pictures for this page |
 
-## Who made it
+## Credits and licence
 
 Version 1 was a team project: a Flutter app with a FastAPI server, by [Dakshin10](https://github.com/Dakshin10), [SH-Nihil-Mukkesh-25](https://github.com/SH-Nihil-Mukkesh-25), Dante sos, themadmind and MMADHANCSE. It is still here under the [`v1`](https://github.com/SH-Nihil-Mukkesh-25/pitch-coach/tree/v1) tag.
 

@@ -37,7 +37,7 @@ export function Prep({ access, needKey, plan, setPlan, prep, setPrep }: { access
   return <>
     <section className="hero"><h1>Know what they will ask.</h1>
       <p>Add your resume and the job. You get the questions an interviewer would ask you, where they will push, and an honest way to answer.</p></section>
-    <section className="start">
+    <section className="start preparation">
       <KindPicker value={kind} onPick={kind => setPlan({ ...plan, kind, occasion: 'interview', question: questionsFor(kind, prep)[0]!.q })} />
       <div className="papers">
         <div><h2>Your resume</h2>
@@ -61,7 +61,7 @@ export function Prep({ access, needKey, plan, setPlan, prep, setPrep }: { access
     {sheet && <section className="two"><div><h2>In your favour</h2><ul>{sheet.strong.map(x => <li key={x}>{x}</li>)}</ul></div>
       <div><h2>Where they will push</h2><ul className="gaps">{sheet.gaps.map(x => <li key={x.gap}><b>{x.gap}</b><p className="better">{x.say}</p></li>)}</ul></div></section>}
 
-    <section><div className="head"><h2>{sheet ? 'Your questions' : 'Common questions'}</h2><span className="soft">{done} of {list.length} practised</span></div>
+    <section className="questions"><div className="head"><h2>{sheet ? 'Your questions' : 'Common questions'}</h2><span className="soft">{done} of {list.length} practised</span></div>
       <ol className="asks">{list.map(x => <li key={x.q}><button onClick={() => practise(x.q)}><span><b>{x.q}</b>{(x.from || x.why) && <small>{x.from ? <>{x.job ? 'From the job' : 'From your resume'}: “{x.from}”</> : x.why}</small>}</span><strong>{best(x.q) !== null ? `${best(x.q)}/10` : 'Practise'}</strong></button></li>)}</ol>
       <div className="row after"><button className="main" onClick={() => { setPlan({ ...plan, occasion: 'interview', question: list[0]!.q }); location.hash = 'judge' }}>Sit the whole interview</button>
         {sheet && !busy && <button onClick={() => make(true)}>More questions</button>}</div></section>

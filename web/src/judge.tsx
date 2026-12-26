@@ -4,7 +4,7 @@ import { clock, interrupt, JUDGES, verdict, type JudgeId, type Turn, type Verdic
 import { LiveLine } from './line'
 import { KINDS, papers, questionsFor, type Prep } from './interviews'
 import { OCCASIONS, type Plan } from './occasions'
-import { Busy, KindPicker, Problem, QuestionCard, ReportView } from './parts'
+import { Busy, Gauges, KindPicker, Problem, QuestionCard, ReportView } from './parts'
 import { save } from './store'
 import { useRecorder } from './use'
 import type { Live, Report, Word } from './voice'
@@ -121,15 +121,18 @@ export function Judge({ access, needKey, plan, setPlan, prep, deck, clearDeck }:
   const script = <ol className="script">{turns.map((t, i) => <li key={i} className={t.who}><b>{t.who === 'you' ? 'You' : JUDGES[judge].name}</b><p>{t.text}</p></li>)}</ol>
 
   const asked = turns.findLast(t => t.who === 'judge')?.text
-  if (state === 'on') return <section className="stage">
-    {asked && <h1 className={'asked' + (mood === 'talking' ? ' hot' : '')} aria-live="assertive">{asked}</h1>}
-    <p className="time" role="timer">{clock(live.time)}<small> of {clock(LIMIT)}</small></p>
-    <LiveLine points={points} />
-    <p className="cue">{mood === 'talking' ? `Listen to the ${them}.` : mood === 'thinking' ? `The ${them} is thinking. Keep going.` : live.time < 5 ? (interview ? 'Your turn. Follow-ups will come.' : `Start whenever you like. The ${them} will cut in when you leave an opening.`) : `The ${them} is listening.`}</p>
-    <Problem>{problem}</Problem>
-    <button className="main big" onClick={finish}>I’m done</button>
-    {script}
-  </section>
+  if (state === 'on') return <>
+    <section className="stage recording">
+      {asked && <h1 className={'asked' + (mood === 'talking' ? ' hot' : '')} aria-live="assertive">{asked}</h1>}
+      <p className="time" role="timer"><span className="sr">Recording </span><span className="elapsed">{clock(live.time)}</span><small> of {clock(LIMIT)}</small></p>
+      <LiveLine points={points} />
+      <p className="cue">{mood === 'talking' ? `Listen to the ${them}.` : mood === 'thinking' ? `The ${them} is thinking. Keep going.` : live.time < 5 ? (interview ? 'Your turn. Follow-ups will come.' : `Start whenever you like. The ${them} will cut in when you leave an opening.`) : `The ${them} is listening.`}</p>
+      <Problem>{problem}</Problem>
+      <Gauges live={live} />
+      <button className="main big" onClick={finish}><span aria-hidden="true" />I’m done</button>
+    </section>
+    <section className="exchange"><h2>Conversation</h2>{script}</section>
+  </>
 
   if (end) return <>
     <div className="head top"><h1>{end.verdict?.decision ?? `The ${them} is deciding`}</h1><button className="main" onClick={begin}>Face them again</button></div>
@@ -144,7 +147,7 @@ export function Judge({ access, needKey, plan, setPlan, prep, deck, clearDeck }:
     {turns.length > 0 && <section><h2>The whole exchange</h2>{script}</section>}
   </>
 
-  return <>
+  return <div className="interview">
     <section className="hero"><h1>{interview ? 'Sit a practice interview.' : 'Take the hard questions early.'}</h1>
       <p>{interview ? 'You get a question out loud, you answer out loud, and the follow-ups come from what you just said.' : 'Talk for up to three minutes. When you get vague, dodge, or drift, they interrupt out loud and you answer on the spot.'}</p></section>
     <section className="start">
@@ -160,5 +163,5 @@ export function Judge({ access, needKey, plan, setPlan, prep, deck, clearDeck }:
       <p className="soft">Headphones help, so the microphone does not hear the {them}.</p>
       <Problem>{error}</Problem>
     </section>
-  </>
+  </div>
 }

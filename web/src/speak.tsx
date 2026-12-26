@@ -64,13 +64,13 @@ export function Speak({ access, needKey, plan, setPlan, prep }: { access: Access
   const choose = (occasion: Occasion) => { setPlan({ ...plan, occasion }); setLimit(OCCASIONS[occasion].time) }
   const again = async () => { now.current++; setBusy(''); setProblem(''); setTake(null); await start() }
 
-  if (state === 'on') return <section className="stage">
-    {interview && about && <h1 className="asked">{about}</h1>}
-    <p className="time" role="timer">{clock(live.time)}<small> of {clock(limit)}</small></p>
+  if (state === 'on') return <section className="stage recording">
+    <h1 className="asked">{about || o.untitled}</h1>
+    <p className="time" role="timer"><span className="sr">Recording </span><span className="elapsed">{clock(live.time)}</span><small> of {clock(limit)}</small></p>
     <LiveLine points={points} />
-    <p className={'cue' + (live.cue ? ' on' : '')} aria-live="polite">{CUES[live.cue] || (live.time < 4 ? 'Listening. Start whenever you like.' : '\u00a0')}</p>
+    <p className={'cue' + (live.cue ? ' on' : '')} aria-live="polite">{CUES[live.cue] || (live.time < 4 ? 'Listening. Start whenever you like.' : '')}</p>
     <Gauges live={live} />
-    <button className="main big" onClick={finish}>I’m done</button>
+    <button className="main big" onClick={finish}><span aria-hidden="true" />I’m done</button>
   </section>
 
   if (take) return <>
@@ -85,19 +85,31 @@ export function Speak({ access, needKey, plan, setPlan, prep }: { access: Access
   </>
 
   return <>
-    <div className="home"><section className="hero"><h1>Say it out loud. See what they hear.</h1>
-      <p>Practise for interviews, presentations and pitches. See where you rushed, went flat, or let a sentence die.</p></section>
-    <section className="start">
-      <fieldset className="for"><legend>What are you getting ready for?</legend>{(Object.keys(OCCASIONS) as Occasion[]).map(k => <label key={k}><input type="radio" name="for" checked={plan.occasion === k} onChange={() => choose(k)} /><span><b>{OCCASIONS[k].name}</b><small>{OCCASIONS[k].line}</small></span></label>)}</fieldset>
-      {interview ? <><KindPicker value={plan.kind} onPick={kind => setPlan({ ...plan, kind, question: questionsFor(kind, prep)[0]!.q })} /><QuestionCard list={list} value={plan.question} onChange={question => setPlan({ ...plan, question })} /></>
-        : <label className="field">{o.ask} <span>Optional</span><input value={topic} onChange={e => setTopic(e.target.value)} maxLength={120} placeholder={o.example} /></label>}
-      <fieldset className="seg"><legend>Time limit</legend>{o.times.map(s => <label key={s}><input type="radio" name="limit" checked={limit === s} onChange={() => setLimit(s)} /><span>{s / 60} min</span></label>)}</fieldset>
-      <button className="main big go" disabled={state === 'starting'} onClick={start}>{state === 'starting' ? 'Opening the microphone…' : interview ? 'Start answering' : 'Start talking'}</button>
-      <p className="soft">No key or login needed to start.{interview && !prep.resume && <> Want your own questions? <a href="#prep">Add your resume</a></>}{plan.occasion === 'presentation' && <> Have slides? <a href="#slides">Rehearse with them</a></>}</p>
-      <Problem>{error}</Problem>
+    <section className="home">
+      <h1>Practise for interviews, presentations and pitches. See how you sound.</h1>
+      <div className="setup">
+        <fieldset className="for"><legend>What are you getting ready for?</legend>{(Object.keys(OCCASIONS) as Occasion[]).map(k => <label key={k}><input type="radio" name="for" checked={plan.occasion === k} onChange={() => choose(k)} /><span><b>{OCCASIONS[k].name}</b><small>{OCCASIONS[k].line}</small></span></label>)}</fieldset>
+        {interview && <KindPicker value={plan.kind} onPick={kind => setPlan({ ...plan, kind, question: questionsFor(kind, prep)[0]!.q })} />}
+        {interview && !prep.resume && <a href="#prep">Add your resume</a>}
+      </div>
+      <div className="prompt">
+        {interview ? <QuestionCard list={list} value={plan.question} onChange={question => setPlan({ ...plan, question })} />
+          : <><h2>{o.untitled}</h2><label className="field">{o.ask} <span>Optional</span><input value={topic} onChange={e => setTopic(e.target.value)} maxLength={120} placeholder={o.example} /></label></>}
+      </div>
+      <figure>
+        <figcaption><strong>Sample voice</strong> John F. Kennedy, 1961</figcaption>
+        <div role="img" aria-label="Kennedy pauses between phrases, then finishes with a sharp rise and fall in pitch."><VoiceLine fit report={sample as unknown as Report} /></div>
+        <p>Height shows pitch. Thickness shows volume. Gaps are pauses.</p>
+      </figure>
+      <div className="start">
+        <fieldset className="seg"><legend>Time limit</legend>{o.times.map(s => <label key={s}><input type="radio" name="limit" checked={limit === s} onChange={() => setLimit(s)} /><span>{s / 60} min</span></label>)}</fieldset>
+        <button className="main big go" disabled={state === 'starting'} onClick={start}>
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M9 22h6"/></svg>
+          {state === 'starting' ? 'Opening the microphone…' : interview ? 'Start answering' : 'Start talking'}</button>
+        <p className="soft">No key or login needed to start.{plan.occasion === 'presentation' && <> Have slides? <a href="#slides">Rehearse with them</a></>}</p>
+        <Problem>{error}</Problem>
+      </div>
     </section>
-    <figure><VoiceLine fit report={sample as unknown as Report} /><figcaption>John F. Kennedy, 1961, measured by the same engine. Notice the long gaps. He let every line land.</figcaption></figure>
-    </div>
     <Built />
   </>
 }

@@ -73,6 +73,7 @@ export function Slides({ access, needKey, plan, face }: { access: Access | null;
     <section className="hero"><h1>{slides.length ? name : 'Bring your slides.'}</h1>{!slides.length && <p>For class presentations, project reviews and pitch decks. Drop in a PDF and get one clear fix per slide, words to say, and a time for each. Then rehearse against the clock.</p>}</section>
     <Problem>{problem || error}</Problem>
     {!slides.length && <button className={'drop' + (over ? ' over' : '')} disabled={!!busy} onClick={() => pick.current!.click()} onDragOver={e => { e.preventDefault(); setOver(true) }} onDragLeave={() => setOver(false)} onDrop={e => { e.preventDefault(); setOver(false); load(e.dataTransfer.files[0]) }}>
+      <svg width="40" height="40" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 24v3h26v-3M16 21V4m-7 7 7-7 7 7"/></svg>
       <b>{busy || 'Choose a PDF'}</b><span>Up to {MAX_SLIDES} slides. It opens on your device.</span></button>}
     <input ref={pick} type="file" accept="application/pdf" hidden onChange={e => { load(e.target.files?.[0]); e.target.value = '' }} />
     {slides.length > 0 && <>
@@ -82,6 +83,6 @@ export function Slides({ access, needKey, plan, face }: { access: Access | null;
         {busy ? <Busy>{busy}</Busy> : <div className="row"><button className={notes.length ? '' : 'main'} onClick={review}>{!access ? 'Add your key for a review' : notes.length ? 'Review again' : 'Review my slides'}</button><button className={notes.length ? 'main' : ''} disabled={state === 'starting'} onClick={rehearse}>Rehearse</button>
           {notes.length > 0 && <button onClick={() => face(slides.map((s, i) => `Slide ${i + 1}: ${notes[i]?.point}. ${s.text.slice(0, 300)}`).join('\n'))}>Take questions on these</button>}<button className="text" onClick={() => pick.current!.click()}>Change file</button></div>}
       </section>
-      <ol className="deck">{slides.map((s, i) => <li key={i}><img src={s.image} alt={`Slide ${i + 1}`} loading="lazy" />{notes[i] ? <div><h3>{notes[i].point}</h3><p>{notes[i].fix}</p><p className="better">Say: {notes[i].say}</p><p className="soft">{notes[i].seconds} seconds</p></div> : <p className="soft">Slide {i + 1}</p>}</li>)}</ol></>}
+      <ol className="deck">{slides.map((s, i) => <li key={i}><img src={s.image} alt={`Slide ${i + 1}`} loading="lazy" />{notes[i] ? <div><p className="allocation">Slide {i + 1} &middot; {notes[i].seconds} seconds</p><h3>{notes[i].point}</h3><p>{notes[i].fix}</p><p className="better">Say: {notes[i].say}</p></div> : <p className="soft">Slide {i + 1}</p>}</li>)}</ol></>}
   </>
 }

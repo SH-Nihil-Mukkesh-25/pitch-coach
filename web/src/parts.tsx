@@ -99,7 +99,7 @@ export function ReportView({ report: r, words, sound, coaching, last }: { report
 
   return <>
     <section className="result">
-      <div className="score">{r.score === null
+      <div className="score"><h2>Delivery score</h2>{r.score === null
         ? <><strong>Too short to score</strong><p>Talk for at least 15 seconds and you will get one.</p></>
         : <><strong><b>{r.score}</b><small> out of 100</small></strong>{last?.score != null && <p>{r.score === last.score ? 'Same as last time' : `${Math.abs(r.score - last.score)} ${r.score > last.score ? 'better' : 'lower'} than last time`}</p>}</>}
       </div>
@@ -107,14 +107,14 @@ export function ReportView({ report: r, words, sound, coaching, last }: { report
         <th scope="row">{PARTS[p.name].name}</th><td>{PARTS[p.name].now(r)}<small>{PARTS[p.name].aim}</small></td><td className="n">{p.score}</td></tr>)}</tbody></table>
     </section>
 
-    {coaching?.answer && <AnswerView answer={coaching.answer} />}
-    <section><div className="head"><h2>Your voice</h2>
+    <section className="playback"><div className="head"><h2>Your voice</h2>
       {url && <button onClick={() => (playing ? audio.current!.pause() : audio.current!.play())}>{playing ? 'Pause' : 'Play it back'}</button>}</div>
       <VoiceLine report={r} highlights={highlights} at={at} onSeek={seek} />
       <p className="soft">Height is pitch, thickness is loudness, gaps are pauses.{kinds.length > 0 && <> Marked: {kinds.map(k => ({ flat: 'flat stretches', faded: 'endings that faded', fast: 'rushed parts' })[k]).join(', ')}.</>}{seek && ' Tap the line to hear that moment.'}</p>
-      {url && <audio ref={audio} src={url} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => { setPlaying(false); setAt(null) }} />}
+      {url && <details><summary>Audio controls</summary><audio controls controlsList="nodownload noremoteplayback" aria-label="Your recording" ref={audio} src={url} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => { setPlaying(false); setAt(null) }} /></details>}
     </section>
 
+    {coaching?.answer && <AnswerView answer={coaching.answer} />}
     {coaching && <section><h2>What to work on</h2><p className="lead">{coaching.heard}</p>
       <ol className="notes">{coaching.notes.map((n, i) => <li key={i}>
         <p>{n.say}</p><button className="quote" disabled={!seek} onClick={() => seek?.(n.start - 0.3)}>“{n.quote}” <span>{clock(n.start)}</span></button>
