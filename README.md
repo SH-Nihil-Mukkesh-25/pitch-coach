@@ -79,7 +79,7 @@ cargo build --release --target wasm32-unknown-unknown
 cp target/wasm32-unknown-unknown/release/pitch_engine.wasm ../web/public/
 ```
 
-**Build the app** (Flutter, Rust and the Android NDK)
+**Build the app** (Flutter 3.38, Rust and the Android NDK)
 
 ```sh
 rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
