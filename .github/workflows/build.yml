@@ -35,6 +35,7 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - uses: subosito/flutter-action@v2
+        # The Android files in app/android match this version. Change them together.
         with: { channel: stable, flutter-version: 3.38.3, cache: true }
       - name: Build the engine for Android
         working-directory: engine
@@ -48,6 +49,8 @@ jobs:
       - name: Check and build the app
         working-directory: app
         run: |
+          # The app and the website must ask the same questions.
+          dart tool/kinds.dart && git diff --exit-code lib/kinds.dart
           flutter pub get
           flutter analyze --no-fatal-infos
           flutter test

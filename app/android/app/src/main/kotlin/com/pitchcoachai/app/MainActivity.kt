@@ -16,6 +16,7 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.ByteArrayOutputStream
 import java.util.Locale
+import java.util.zip.ZipInputStream
 import kotlin.concurrent.thread
 
 /** Opens a PDF, speaks a sentence and plays a recording with what Android already has, so no plugins are needed. */
@@ -35,6 +36,15 @@ class MainActivity : FlutterActivity() {
                     startActivityForResult(
                         Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/pdf"),
                         PICK,
+                    )
+                }
+                "pickResume" -> {
+                    picking?.success(null)
+                    picking = result
+                    startActivityForResult(
+                        Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+                            .putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/pdf", WORD, "text/plain")),
+                        PICK_RESUME,
                     )
                 }
                 "speak" -> say(call.arguments as String, result)
@@ -108,7 +118,7 @@ class MainActivity : FlutterActivity() {
 
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        if (requestCode != PICK) {
+        if (requestCode != PICK && requestCode != PICK_RESUME) {
             super.onActivityResult(requestCode, resultCode, data)
             return
         }
@@ -117,6 +127,17 @@ class MainActivity : FlutterActivity() {
         val uri = data?.data
         if (resultCode != Activity.RESULT_OK || uri == null) {
             answer.success(null)
+            return
+        }
+        if (requestCode == PICK_RESUME) {
+            thread {
+                try {
+                    val read = resume(uri)
+                    runOnUiThread { answer.success(read) }
+                } catch (e: Exception) {
+                    runOnUiThread { answer.error("resume", "That file could not be read. Try a PDF, or paste the text instead.", null) }
+                }
+            }
             return
         }
         thread {
@@ -138,13 +159,40 @@ class MainActivity : FlutterActivity() {
             if (it.moveToFirst()) it.getString(0)?.removeSuffix(".pdf") else null
         } ?: "Your slides"
 
-    private fun pages(uri: Uri): List<ByteArray> =
+    /** Word and text files give their words. A PDF gives pictures of its pages, because Android cannot read its text. */
+    private fun resume(uri: Uri): Map<String, Any> {
+        val name = nameOf(uri)
+        return when (contentResolver.getType(uri)) {
+            WORD -> mapOf("name" to name, "text" to word(uri))
+            "text/plain" -> mapOf("name" to name, "text" to contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() })
+            else -> mapOf("name" to name, "pages" to pages(uri, 1500f, 4))
+        }
+    }
+
+    /** A .docx is a zip file with one XML file inside that holds the words. */
+    private fun word(uri: Uri): String {
+        ZipInputStream(contentResolver.openInputStream(uri)!!).use { zip ->
+            var entry = zip.nextEntry
+            while (entry != null) {
+                if (entry.name == "word/document.xml") {
+                    return zip.readBytes().decodeToString()
+                        .replace("</w:p>", "\n").replace(Regex("<w:(tab|br)\\b[^>]*/>"), " ").replace(Regex("<[^>]+>"), "")
+                        .replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&apos;", "'").replace("&amp;", "&")
+                }
+                entry = zip.nextEntry
+            }
+        }
+        throw IllegalArgumentException("no words")
+    }
+
+    /** With [first], only that many pages are drawn. Without it, a long deck is refused. */
+    private fun pages(uri: Uri, side: Float = 960f, first: Int? = null): List<ByteArray> =
         contentResolver.openFileDescriptor(uri, "r")!!.use { file ->
             PdfRenderer(file).use { pdf ->
-                if (pdf.pageCount > MAX_SLIDES) throw TooLong(pdf.pageCount)
-                (0 until pdf.pageCount).map { i ->
+                if (first == null && pdf.pageCount > MAX_SLIDES) throw TooLong(pdf.pageCount)
+                (0 until minOf(pdf.pageCount, first ?: pdf.pageCount)).map { i ->
                     pdf.openPage(i).use { page ->
-                        val scale = 960f / maxOf(page.width, page.height)
+                        val scale = side / maxOf(page.width, page.height)
                         val bitmap = Bitmap.createBitmap((page.width * scale).toInt(), (page.height * scale).toInt(), Bitmap.Config.ARGB_8888)
                         bitmap.eraseColor(Color.WHITE)
                         page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
@@ -162,6 +210,8 @@ class MainActivity : FlutterActivity() {
 
     private companion object {
         const val PICK = 71
+        const val PICK_RESUME = 72
+        const val WORD = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
         const val MAX_SLIDES = 20
     }
 }

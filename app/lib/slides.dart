@@ -9,6 +9,7 @@ import 'engine.dart';
 import 'judge.dart';
 import 'look.dart';
 import 'native.dart' as native;
+import 'occasions.dart';
 import 'parts.dart';
 import 'recorder.dart';
 import 'store.dart';
@@ -24,8 +25,8 @@ class _SlidesScreenState extends State<SlidesScreen> {
   final _rec = Recorder();
   native.Deck? _deck;
   List<SlideNote> _notes = const [];
-  var _judge = JudgeKind.investor;
-  int _total = 180, _at = 0;
+  var _judge = occasion.value == Occasion.pitch ? JudgeKind.investor : JudgeKind.professor;
+  int _total = occasion.value == Occasion.pitch ? 180 : 300, _at = 0;
   List<double> _spent = const [];
   double _since = 0;
   Report? _report;
@@ -180,7 +181,7 @@ class _SlidesScreenState extends State<SlidesScreen> {
           if (d == null) {
             return Page(children: [
               Text('Bring your slides.', style: t.displayLarge),
-              Text('Choose a PDF. Get one clear fix per slide, words to say, and a time for each. Then rehearse against the clock.', style: t.bodyLarge),
+              Text('For class presentations, project reviews and pitch decks. Choose a PDF and get one clear fix per slide, words to say, and a time for each. Then rehearse against the clock.', style: t.bodyLarge),
               if (_problem.isNotEmpty) ProblemBox(_problem),
               if (_busy.isNotEmpty) Busy(_busy) else wide(FilledButton(onPressed: _pick, child: const Text('Choose a PDF'))),
               Text('Up to 20 slides. It opens on your phone.', style: t.bodySmall),
@@ -208,7 +209,7 @@ class _SlidesScreenState extends State<SlidesScreen> {
                     deckForJudge.value = [for (final (i, n) in _notes.indexed) 'Slide ${i + 1}: ${n.point}'].join('\n');
                     widget.toJudge();
                   },
-                  child: const Text('Face a judge with these'),
+                  child: const Text('Take questions on these'),
                 )),
               TextButton(onPressed: _pick, child: const Text('Change file')),
             ],

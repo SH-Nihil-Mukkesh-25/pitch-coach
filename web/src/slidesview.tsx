@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { PROVIDERS, transcribe, type Access } from './ai'
 import { clock, JUDGES, reviewSlides, shareOut, type JudgeId, type Slide, type SlideNote } from './coach'
 import { LiveLine } from './line'
+import type { Plan } from './occasions'
 import { Busy, Problem, ReportView } from './parts'
 import { MAX_SLIDES, openDeck } from './slides'
 import { spokenSpans } from './speak'
@@ -9,9 +10,9 @@ import { save } from './store'
 import { CUES, useRecorder } from './use'
 import type { Report, Word } from './voice'
 
-export function Slides({ access, needKey, face }: { access: Access | null; needKey: () => void; face: (deck: string) => void }) {
+export function Slides({ access, needKey, plan, face }: { access: Access | null; needKey: () => void; plan: Plan; face: (deck: string) => void }) {
   const { rec, points, live, state, error, start, stop } = useRecorder()
-  const [name, setName] = useState(''), [slides, setSlides] = useState<Slide[]>([]), [notes, setNotes] = useState<SlideNote[]>([]), [judge, setJudge] = useState<JudgeId>('investor'), [total, setTotal] = useState(180)
+  const [name, setName] = useState(''), [slides, setSlides] = useState<Slide[]>([]), [notes, setNotes] = useState<SlideNote[]>([]), [judge, setJudge] = useState<JudgeId>(plan.occasion === 'pitch' ? 'investor' : 'professor'), [total, setTotal] = useState(plan.occasion === 'pitch' ? 180 : 300)
   const [busy, setBusy] = useState(''), [problem, setProblem] = useState(''), [at, setAt] = useState(0), [over, setOver] = useState(false)
   const [done, setDone] = useState<{ report: Report; words: Word[]; sound: Float32Array; spent: number[] } | null>(null)
   const changes = useRef<number[]>([]), pick = useRef<HTMLInputElement>(null)
@@ -69,7 +70,7 @@ export function Slides({ access, needKey, face }: { access: Access | null; needK
   </>
 
   return <>
-    <section className="hero"><h1>{slides.length ? name : 'Bring your slides.'}</h1>{!slides.length && <p>Drop in a PDF. Get one clear fix per slide, words to say, and a time for each. Then rehearse against the clock.</p>}</section>
+    <section className="hero"><h1>{slides.length ? name : 'Bring your slides.'}</h1>{!slides.length && <p>For class presentations, project reviews and pitch decks. Drop in a PDF and get one clear fix per slide, words to say, and a time for each. Then rehearse against the clock.</p>}</section>
     <Problem>{problem || error}</Problem>
     {!slides.length && <button className={'drop' + (over ? ' over' : '')} disabled={!!busy} onClick={() => pick.current!.click()} onDragOver={e => { e.preventDefault(); setOver(true) }} onDragLeave={() => setOver(false)} onDrop={e => { e.preventDefault(); setOver(false); load(e.dataTransfer.files[0]) }}>
       <b>{busy || 'Choose a PDF'}</b><span>Up to {MAX_SLIDES} slides. It opens on your device.</span></button>}
@@ -79,7 +80,7 @@ export function Slides({ access, needKey, face }: { access: Access | null; needK
         <fieldset className="seg"><legend>Who is it for?</legend>{(Object.keys(JUDGES) as JudgeId[]).map(j => <label key={j}><input type="radio" name="sj" checked={judge === j} onChange={() => setJudge(j)} /><span>{JUDGES[j].name}</span></label>)}</fieldset>
         <fieldset className="seg"><legend>How long do you have?</legend>{[120, 180, 300, 600].map(s => <label key={s}><input type="radio" name="st" checked={total === s} onChange={() => { setTotal(s); setNotes(n => shareOut(n, s)) }} /><span>{s / 60} min</span></label>)}</fieldset>
         {busy ? <Busy>{busy}</Busy> : <div className="row"><button className={notes.length ? '' : 'main'} onClick={review}>{!access ? 'Add your key for a review' : notes.length ? 'Review again' : 'Review my slides'}</button><button className={notes.length ? 'main' : ''} disabled={state === 'starting'} onClick={rehearse}>Rehearse</button>
-          {notes.length > 0 && <button onClick={() => face(slides.map((s, i) => `Slide ${i + 1}: ${notes[i]?.point}. ${s.text.slice(0, 300)}`).join('\n'))}>Face a judge with these</button>}<button className="text" onClick={() => pick.current!.click()}>Change file</button></div>}
+          {notes.length > 0 && <button onClick={() => face(slides.map((s, i) => `Slide ${i + 1}: ${notes[i]?.point}. ${s.text.slice(0, 300)}`).join('\n'))}>Take questions on these</button>}<button className="text" onClick={() => pick.current!.click()}>Change file</button></div>}
       </section>
       <ol className="deck">{slides.map((s, i) => <li key={i}><img src={s.image} alt={`Slide ${i + 1}`} loading="lazy" />{notes[i] ? <div><h3>{notes[i].point}</h3><p>{notes[i].fix}</p><p className="better">Say: {notes[i].say}</p><p className="soft">{notes[i].seconds} seconds</p></div> : <p className="soft">Slide {i + 1}</p>}</li>)}</ol></>}
   </>

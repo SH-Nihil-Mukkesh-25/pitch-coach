@@ -24,6 +24,17 @@ List<Word> punctuate(List<Word> words, String text) {
   ];
 }
 
+String flat(String s) => s.toLowerCase().replaceAll(RegExp(r'[^\p{L}\p{N}]+', unicode: true), ' ').trim();
+
+/// The AI has no use for someone's phone number, email or links, so they are taken out first.
+String withoutContacts(String s) => s
+    .replaceAll(RegExp(r'[\w.+-]+@[\w-]+(\.[\w-]+)+'), '')
+    .replaceAll(RegExp(r'(https?://|www\.)\S+|\b(linkedin|github|gitlab|behance|leetcode)\.com/\S*', caseSensitive: false), '')
+    .replaceAll(RegExp(r'(?<!\d)(?!(?:19|20)\d\d\b)\+?\(?\d(?:[ .()-]{0,2}\d){9,13}\b'), '')
+    .replaceAll(RegExp(r'[ \t]{2,}'), ' ')
+    .replaceAll(RegExp(r'\n{3,}'), '\n\n')
+    .trim();
+
 String clock(num s) => '${s ~/ 60}:${(s % 60).floor().toString().padLeft(2, '0')}';
 
 /// Find where a quote was really said. Returns null if the model made it up.

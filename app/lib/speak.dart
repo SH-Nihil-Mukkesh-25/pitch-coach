@@ -6,14 +6,17 @@ import 'package:flutter/material.dart' hide Page;
 import 'ai.dart';
 import 'coach.dart';
 import 'engine.dart';
+import 'interviews.dart';
 import 'native.dart' as native;
+import 'occasions.dart';
 import 'parts.dart';
 import 'recorder.dart';
 import 'store.dart';
 import 'voice_line.dart';
 
 class SpeakScreen extends StatefulWidget {
-  const SpeakScreen({super.key});
+  const SpeakScreen({super.key, required this.toPrep});
+  final VoidCallback toPrep;
   @override
   State<SpeakScreen> createState() => _SpeakScreenState();
 }
@@ -22,8 +25,10 @@ class _SpeakScreenState extends State<SpeakScreen> {
   late final _rec = Recorder((l) {
     if (l.time >= _limit) _finish();
   });
-  final _about = TextEditingController();
-  int _limit = 120, _take = 0;
+  final _topic = TextEditingController();
+  bool get _interview => occasion.value == Occasion.interview;
+  String get _about => (_interview ? question.value : _topic.text).trim();
+  int _limit = occasion.value.time, _take = 0;
   int? _last;
   Report? _report;
   List<Word> _words = const [];
@@ -41,7 +46,7 @@ class _SpeakScreenState extends State<SpeakScreen> {
   void dispose() {
     access.removeListener(_keyChanged);
     _rec.dispose();
-    _about.dispose();
+    _topic.dispose();
     super.dispose();
   }
 
@@ -86,7 +91,7 @@ class _SpeakScreenState extends State<SpeakScreen> {
 
   Future<void> _save() => saveSession(Session(
         id: _take,
-        title: _about.text.trim().isNotEmpty ? _about.text.trim() : _words.isEmpty ? 'Practice' : _words.take(7).map((w) => w.word).join(' '),
+        title: _about.isNotEmpty ? _about : _words.isEmpty ? 'Practice' : _words.take(7).map((w) => w.word).join(' '),
         report: _report!, words: _words, coaching: _coaching));
 
   Future<void> _deepen(Access a) async {
@@ -105,7 +110,7 @@ class _SpeakScreenState extends State<SpeakScreen> {
       });
       if (words.length >= 15) {
         setState(() => _busy = 'Finding what to work on');
-        final c = await coach(a, _report!, words, _about.text.trim(), _last);
+        final c = await coach(a, _report!, words, _about, _last, occasion.value, kind.value, prep.value.papers(4000, 1500));
         if (!on()) return;
         setState(() => _coaching = c);
       }
@@ -123,6 +128,7 @@ class _SpeakScreenState extends State<SpeakScreen> {
           final t = Theme.of(context).textTheme, r = _report, live = _rec.live;
           if (_rec.on) {
             return Page(center: true, children: [
+              if (_interview && _about.isNotEmpty) Asked(_about),
               Clock(live.time, _limit),
               LiveLine(points: _rec.points),
               Cue(cues[live.cue].isNotEmpty ? cues[live.cue] : live.time < 4 ? 'Listening. Start whenever you like.' : '', loud: live.cue > 0),
@@ -132,7 +138,7 @@ class _SpeakScreenState extends State<SpeakScreen> {
           }
           if (r != null) {
             return Page(children: [
-              Text(_about.text.trim().isEmpty ? 'Your pitch' : _about.text.trim(), style: t.headlineMedium),
+              Text(_about.isEmpty ? occasion.value.untitled : _about, style: t.headlineMedium),
               if (_problem.isNotEmpty) ProblemBox(_problem),
               if (_problem.isNotEmpty && access.value != null && r.speaking >= 1) OutlinedButton(onPressed: () => _deepen(access.value!), child: const Text('Try that part again')),
               if (_busy.isNotEmpty) Busy(_busy),
@@ -142,16 +148,36 @@ class _SpeakScreenState extends State<SpeakScreen> {
                 OutlinedButton(onPressed: () => openKeySheet(context), child: const Text('Add your key')),
               ],
               SizedBox(width: double.infinity, child: FilledButton(onPressed: _start, child: const Text('Go again'))),
+              if (_interview)
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton(
+                    onPressed: () => setState(() {
+                      _take = 0;
+                      _report = null;
+                      _busy = _problem = '';
+                      question.value = nextQuestion(prep.value.questions(kind.value), question.value);
+                    }),
+                    child: const Text('Next question'),
+                  ),
+                ),
             ]);
           }
           return Page(children: [
             Text('Say it out loud. See what they hear.', style: t.displayLarge),
-            Text('Pitch Coach listens while you talk and draws your voice as one line. You see where you rushed, went flat, or let a sentence die.', style: t.bodyLarge),
-            TextField(controller: _about, maxLength: 120, decoration: const InputDecoration(labelText: 'What are you pitching? (optional)', counterText: '')),
-            Choice(title: 'Time limit', options: const {60: '1 min', 120: '2 min', 180: '3 min', 300: '5 min'}, value: _limit, onPick: (v) => setState(() => _limit = v)),
+            Text('Practise for interviews, presentations and pitches. See where you rushed, went flat, or let a sentence die.', style: t.bodyLarge),
+            OccasionPicker(
+              onPick: (o) => setState(() {
+                occasion.value = o;
+                _limit = o.time;
+              }),
+            ),
+            if (_interview) ...const [KindPicker(), QuestionCard()] else TextField(controller: _topic, maxLength: 120, decoration: InputDecoration(labelText: '${occasion.value.ask} (optional)', counterText: '')),
+            Choice(title: 'Time limit', options: {for (final s in occasion.value.times) s: '${s ~/ 60} min'}, value: _limit, onPick: (v) => setState(() => _limit = v)),
             if (_problem.isNotEmpty) ProblemBox(_problem),
-            SizedBox(width: double.infinity, child: FilledButton(onPressed: _start, child: const Text('Start talking'))),
-            Text('No key or login needed to start.', style: t.bodySmall),
+            SizedBox(width: double.infinity, child: FilledButton(onPressed: _start, child: Text(_interview ? 'Start answering' : 'Start talking'))),
+            Text('No key, login or internet needed to start.', style: t.bodySmall),
+            if (_interview && prep.value.resume.isEmpty) TextButton(onPressed: widget.toPrep, child: const Text('Add your resume for your own questions')),
           ]);
         },
       );

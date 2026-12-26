@@ -1,8 +1,32 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { check, PROVIDERS, saveAccess, type Access, type ProviderId } from './ai'
-import { clock, type Coaching } from './coach'
+import { clock, type Answer, type Coaching } from './coach'
 import { VoiceLine, type Highlight } from './line'
+import { KINDS, nextQuestion, type Kind, type Question } from './interviews'
 import { wav, type Live, type PartName, type Report, type Word } from './voice'
+
+export function KindPicker({ value, onPick }: { value: Kind; onPick: (k: Kind) => void }) {
+  return <label className="field kind">Which interview?<select value={value} onChange={e => onPick(e.target.value as Kind)}>{(Object.keys(KINDS) as Kind[]).map(k => <option key={k} value={k}>{KINDS[k].name}</option>)}</select><small>{KINDS[value].line}</small></label>
+}
+
+/** The question being answered: take another, or type your own. */
+export function QuestionCard({ list, value, onChange }: { list: Question[]; value: string; onChange: (q: string) => void }) {
+  const [own, setOwn] = useState(false), box = useRef<HTMLInputElement>(null), now = list.find(x => x.q === value)
+  const typing = own || !now
+  return <div className="card">
+    {typing ? <label className="field">Your question<input ref={box} value={value} onChange={e => onChange(e.target.value)} maxLength={240} placeholder="Why this company?" /></label>
+      : <><p className="question" aria-live="polite">{value}</p>{now.from && <p className="soft">{now.job ? 'From the job' : 'From your resume'}: “{now.from}”</p>}</>}
+    <div className="row"><button onClick={() => { setOwn(false); onChange(nextQuestion(list, value)) }}>{typing ? 'Pick one for me' : 'Another question'}</button>
+      {!typing && <button className="text" onClick={() => { setOwn(true); onChange(''); setTimeout(() => box.current?.focus()) }}>Type my own</button>}</div>
+  </div>
+}
+
+/** How well the question was answered, part by part, and a better answer built from their own facts. */
+export function AnswerView({ answer: a }: { answer: Answer }) {
+  return <section><h2>Did you answer it?</h2><p className="lead"><b className={'mark' + (a.score < 6 ? ' hot' : '')}>{a.score} out of 10.</b> {a.why}</p>
+    <ul className="has">{a.parts.map(p => <li key={p.name} className={p.there ? 'yes' : 'no'}><b>{p.name}</b><span>{p.there ? 'There.' : 'Missing.'} {p.note}</span></li>)}</ul>
+    <h3>A stronger answer, from your own facts</h3><p className="better">{a.stronger}</p>{/\[.+?\]/.test(a.stronger) && <p className="soft">Fill the [brackets] yourself. You did not mention those facts, so check the rest too.</p>}</section>
+}
 
 export const Problem = ({ children }: { children: ReactNode }) => children ? <p className="problem" role="alert">{children}</p> : null
 export const Busy = ({ children }: { children: ReactNode }) => <p className="busy" role="status"><i />{children}</p>
@@ -83,6 +107,7 @@ export function ReportView({ report: r, words, sound, coaching, last }: { report
         <th scope="row">{PARTS[p.name].name}</th><td>{PARTS[p.name].now(r)}<small>{PARTS[p.name].aim}</small></td><td className="n">{p.score}</td></tr>)}</tbody></table>
     </section>
 
+    {coaching?.answer && <AnswerView answer={coaching.answer} />}
     <section><div className="head"><h2>Your voice</h2>
       {url && <button onClick={() => (playing ? audio.current!.pause() : audio.current!.play())}>{playing ? 'Pause' : 'Play it back'}</button>}</div>
       <VoiceLine report={r} highlights={highlights} at={at} onSeek={seek} />

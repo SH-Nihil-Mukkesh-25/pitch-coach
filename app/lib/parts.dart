@@ -11,8 +11,10 @@ import 'package:path_provider/path_provider.dart';
 import 'ai.dart';
 import 'coach.dart';
 import 'engine.dart';
+import 'interviews.dart';
 import 'look.dart';
 import 'native.dart' as native;
+import 'occasions.dart';
 import 'recorder.dart';
 import 'voice_line.dart';
 
@@ -99,6 +101,204 @@ class Choice<T> extends StatelessWidget {
       ]),
     ]);
   }
+}
+
+/// Interview, presentation or pitch, side by side.
+class OccasionPicker extends StatelessWidget {
+  const OccasionPicker({super.key, required this.onPick});
+  final void Function(Occasion) onPick;
+  @override
+  Widget build(BuildContext context) {
+    final l = Look.of(context), t = Theme.of(context).textTheme;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [
+      Text('What are you getting ready for?', style: t.titleMedium),
+      DecoratedBox(
+        position: DecorationPosition.foreground,
+        decoration: BoxDecoration(border: Border.all(color: l.rule, width: 1.5), borderRadius: BorderRadius.circular(12)),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: Row(children: [
+            for (final o in Occasion.values)
+              Expanded(
+                // The longest word gets a little more room, so it never wraps on a small phone.
+                flex: o == Occasion.presentation ? 12 : 9,
+                child: Semantics(
+                  selected: o == occasion.value,
+                  button: true,
+                  child: Material(
+                    color: o == occasion.value ? Look.mark : Colors.transparent,
+                    child: InkWell(
+                      onTap: () => onPick(o),
+                      child: Container(
+                        height: 52,
+                        alignment: Alignment.center,
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: FittedBox(fit: BoxFit.scaleDown, child: Text(o.title, style: TextStyle(fontWeight: FontWeight.w600, color: o == occasion.value ? Look.onMark : l.ink))),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ]),
+        ),
+      ),
+      Text(occasion.value.line, style: t.bodySmall),
+    ]);
+  }
+}
+
+/// Which kind of interview. Opens a list, so ten choices do not fill a small screen.
+class KindPicker extends StatelessWidget {
+  const KindPicker({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final l = Look.of(context), t = Theme.of(context).textTheme;
+    return ValueListenableBuilder(
+      valueListenable: kind,
+      builder: (context, now, _) => Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [
+        Text('Which interview?', style: t.titleMedium),
+        InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () async {
+            final k = await showModalBottomSheet<Kind>(
+              context: context,
+              isScrollControlled: true,
+              useSafeArea: true,
+              backgroundColor: l.paper,
+              builder: (context) => ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(8, 20, 8, 24), children: [
+                for (final k in kinds)
+                  ListTile(
+                    title: Text(k.name, style: t.titleMedium),
+                    subtitle: Text(k.line, style: t.bodySmall),
+                    trailing: k == now ? Icon(Icons.check, color: l.ink) : null,
+                    onTap: () => Navigator.pop(context, k),
+                  ),
+              ]),
+            );
+            if (k != null) pickKind(k);
+          },
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 54),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            decoration: BoxDecoration(border: Border.all(color: l.soft), borderRadius: BorderRadius.circular(12)),
+            child: Row(children: [Expanded(child: Text(now.name, style: t.titleMedium)), Icon(Icons.expand_more, color: l.ink)]),
+          ),
+        ),
+        Text(now.line, style: t.bodySmall),
+      ]),
+    );
+  }
+}
+
+/// How well the question was answered, part by part, and a better answer built from their own facts.
+class AnswerView extends StatelessWidget {
+  const AnswerView(this.a, {super.key});
+  final AnswerCheck a;
+  @override
+  Widget build(BuildContext context) {
+    final l = Look.of(context), t = Theme.of(context).textTheme;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('Did you answer it?', style: t.titleLarge),
+      const SizedBox(height: 8),
+      Text.rich(TextSpan(children: [
+        TextSpan(text: ' ${a.score} out of 10. ', style: TextStyle(fontWeight: FontWeight.w800, backgroundColor: a.score < 6 ? Look.mark : null, color: a.score < 6 ? Look.onMark : null)),
+        TextSpan(text: ' ${a.why}'),
+      ]), style: t.bodyLarge),
+      const SizedBox(height: 14),
+      for (final p in a.parts)
+        Container(
+          decoration: BoxDecoration(border: Border(top: BorderSide(color: l.rule))),
+          padding: const EdgeInsets.symmetric(vertical: 11),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Padding(padding: const EdgeInsets.only(top: 3, right: 12), child: Icon(p.there ? Icons.circle : Icons.circle_outlined, size: 18, color: l.ink)),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(p.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+                Text('${p.there ? 'There.' : 'Missing.'} ${p.note}', style: t.bodySmall),
+              ]),
+            ),
+          ]),
+        ),
+      const SizedBox(height: 14),
+      Text('A stronger answer, from your own facts', style: t.titleMedium),
+      const SizedBox(height: 8),
+      Better(a.stronger),
+      if (RegExp(r'\[.+?\]').hasMatch(a.stronger))
+        Padding(padding: const EdgeInsets.only(top: 8), child: Text('Fill the [brackets] yourself. You did not mention those facts, so check the rest too.', style: t.bodySmall)),
+    ]);
+  }
+}
+
+/// The question being answered: take another, or type your own.
+class QuestionCard extends StatefulWidget {
+  const QuestionCard({super.key});
+  @override
+  State<QuestionCard> createState() => _QuestionCardState();
+}
+
+class _QuestionCardState extends State<QuestionCard> {
+  bool _own = false;
+  final _text = TextEditingController();
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(18, 16, 18, 12),
+        decoration: BoxDecoration(color: Look.of(context).fill, borderRadius: BorderRadius.circular(14)),
+        child: ListenableBuilder(
+          listenable: Listenable.merge([question, kind, prep]),
+          builder: (context, _) {
+            final t = Theme.of(context).textTheme, q = question.value, list = prep.value.questions(kind.value), source = list.where((x) => x.q == q).firstOrNull?.source;
+            return Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 10, children: [
+              if (_own)
+                TextField(controller: _text, autofocus: true, maxLength: 240, onChanged: (v) => v.trim().isEmpty ? null : question.value = v, decoration: const InputDecoration(labelText: 'Your question', counterText: ''))
+              else ...[
+                Semantics(liveRegion: true, child: Text(q, style: t.titleLarge!.copyWith(fontSize: 25))),
+                if (source != null) Text(source, style: t.bodySmall),
+              ],
+              Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                OutlinedButton(
+                  onPressed: () => setState(() {
+                    _own = false;
+                    question.value = nextQuestion(list, q);
+                  }),
+                  child: Text(_own ? 'Pick one for me' : 'Another question'),
+                ),
+                if (!_own)
+                  TextButton(
+                    onPressed: () => setState(() {
+                      _own = true;
+                      _text.clear();
+                    }),
+                    child: const Text('Type my own'),
+                  ),
+              ]),
+            ]);
+          },
+        ),
+      );
+}
+
+/// The question on screen while someone answers it. Yellow while it is being asked.
+class Asked extends StatelessWidget {
+  const Asked(this.text, {super.key, this.loud = false});
+  final String text;
+  final bool loud;
+  @override
+  Widget build(BuildContext context) => Semantics(
+        liveRegion: true,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(color: loud ? Look.mark : null, borderRadius: BorderRadius.circular(12)),
+          child: Text(text, textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge!.copyWith(color: loud ? Look.onMark : null)),
+        ),
+      );
 }
 
 /// A yellow strip when there is something to say, an empty one of the same height when not.
@@ -256,6 +456,7 @@ class _ReportViewState extends State<ReportView> {
             );
           }(),
       ],
+      if (c?.answer != null) ...[gap(34), AnswerView(c!.answer!)],
       gap(34),
       Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
         Text('Your voice', style: t.titleLarge),

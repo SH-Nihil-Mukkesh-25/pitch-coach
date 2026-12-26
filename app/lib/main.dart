@@ -2,14 +2,17 @@ import 'package:flutter/material.dart' hide Page;
 
 import 'ai.dart';
 import 'history.dart';
+import 'interviews.dart';
 import 'judge.dart';
 import 'look.dart';
 import 'parts.dart';
+import 'prep.dart';
 import 'slides.dart';
 import 'speak.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  loadPrep();
   KeyStore.load().then((a) => access.value = a);
   runApp(const PitchCoach());
 }
@@ -34,6 +37,7 @@ class Home extends StatefulWidget {
 
 class _HomeState extends State<Home> {
   int _tab = 0;
+  void _go(int i) => setState(() => _tab = i);
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -51,17 +55,19 @@ class _HomeState extends State<Home> {
         ),
         // Leaving a tab stops its recording, so the microphone is never on out of sight.
         body: switch (_tab) {
-          0 => const SpeakScreen(),
-          1 => const JudgeScreen(),
-          2 => SlidesScreen(toJudge: () => setState(() => _tab = 1)),
+          0 => SpeakScreen(toPrep: () => _go(1)),
+          1 => PrepScreen(practise: () => _go(0), interview: () => _go(2)),
+          2 => JudgeScreen(toPrep: () => _go(1)),
+          3 => SlidesScreen(toJudge: () => _go(2)),
           _ => const HistoryScreen(),
         },
         bottomNavigationBar: NavigationBar(
           selectedIndex: _tab,
-          onDestinationSelected: (i) => setState(() => _tab = i),
+          onDestinationSelected: _go,
           destinations: const [
             NavigationDestination(icon: Icon(Icons.mic_none), label: 'Speak'),
-            NavigationDestination(icon: Icon(Icons.gavel), label: 'Judge'),
+            NavigationDestination(icon: Icon(Icons.checklist), label: 'Prep'),
+            NavigationDestination(icon: Icon(Icons.forum_outlined), label: 'Q&A'),
             NavigationDestination(icon: Icon(Icons.slideshow), label: 'Slides'),
             NavigationDestination(icon: Icon(Icons.show_chart), label: 'History'),
           ],

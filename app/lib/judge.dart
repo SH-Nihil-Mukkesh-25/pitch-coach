@@ -6,8 +6,10 @@ import 'package:flutter/material.dart' hide Page;
 import 'ai.dart';
 import 'coach.dart';
 import 'engine.dart';
+import 'interviews.dart';
 import 'look.dart';
 import 'native.dart' as native;
+import 'occasions.dart';
 import 'parts.dart';
 import 'recorder.dart';
 import 'store.dart';
@@ -15,8 +17,6 @@ import 'voice_line.dart';
 
 /// Slides carried over from the Slides tab.
 final deckForJudge = ValueNotifier('');
-
-const _limit = 180, _maxCuts = 4;
 
 /// A pause this long means a sentence is over and it is fair to cut in. Fast talkers who never
 /// pause that long get cut off at a shorter one: judges do not wait forever.
@@ -26,7 +26,8 @@ const _says = ['', 'has gone quiet', 'is rushing', 'sounds flat', 'is hard to he
 enum _Mood { listening, thinking, talking }
 
 class JudgeScreen extends StatefulWidget {
-  const JudgeScreen({super.key});
+  const JudgeScreen({super.key, required this.toPrep});
+  final VoidCallback toPrep;
   @override
   State<JudgeScreen> createState() => _JudgeScreenState();
 }
@@ -34,7 +35,15 @@ class JudgeScreen extends StatefulWidget {
 class _JudgeScreenState extends State<JudgeScreen> {
   late final _rec = Recorder(_listen);
   final _about = TextEditingController();
-  var _judge = JudgeKind.investor;
+  var _judge = deckForJudge.value.isNotEmpty && occasion.value == Occasion.interview ? JudgeKind.professor : occasion.value.judge;
+  bool get _interview => _judge == JudgeKind.interviewer;
+  String get _them => _judge.title.toLowerCase();
+  String get _first => question.value.trim().isEmpty ? prep.value.questions(kind.value).first.q : question.value.trim();
+
+  /// An interview is a conversation, so it runs longer and has more questions in it.
+  int _minutes = 5;
+  int get _limit => _interview ? _minutes * 60 : 180;
+  int get _maxCuts => _interview ? (_minutes * 1.5).round() : 4;
   var _turns = <Turn>[], _words = <Word>[];
   double _from = 0, _lastCut = 0;
   int _cuts = 0, _misses = 0;
@@ -45,7 +54,7 @@ class _JudgeScreenState extends State<JudgeScreen> {
   Verdict? _verdict;
   String _problem = '';
 
-  String get _context => [_about.text.trim(), deckForJudge.value].where((s) => s.isNotEmpty).join('\n');
+  String get _context => [_interview ? prep.value.papers(4000, 1500) : _about.text.trim(), deckForJudge.value].where((s) => s.isNotEmpty).join('\n');
 
   @override
   void dispose() {
@@ -73,8 +82,24 @@ class _JudgeScreenState extends State<JudgeScreen> {
       await _rec.start();
       _over = false;
       unawaited(native.keepAwake(true));
+      if (_interview) await _open();
     } catch (e) {
       if (mounted) setState(() => _problem = explain(e));
+    }
+  }
+
+  /// An interviewer goes first.
+  Future<void> _open() async {
+    _busy = true;
+    _rec.hold(true);
+    _turns.add(Turn(false, _first));
+    setState(() => _mood = _Mood.talking);
+    try {
+      await native.speak(_first);
+    } finally {
+      _rec.hold(false);
+      _busy = false;
+      if (mounted && !_over) setState(() => _mood = _Mood.listening);
     }
   }
 
@@ -104,7 +129,7 @@ class _JudgeScreenState extends State<JudgeScreen> {
       final to = _rec.seconds;
       mood(_Mood.thinking);
       await _hear(a, to);
-      final line = await interrupt(a, judge: _judge, context: _context, turns: _turns, left: _maxCuts - _cuts, cue: _says[l.cue], ended: quiet);
+      final line = await interrupt(a, judge: _judge, kind: kind.value, context: _context, turns: _turns, left: _maxCuts - _cuts, cue: _says[l.cue], ended: quiet);
       _misses = 0;
       if (line != null && !_over && mounted) {
         _cuts++;
@@ -144,11 +169,11 @@ class _JudgeScreenState extends State<JudgeScreen> {
       if (!mounted) return;
       setState(() => _report = _rec.report(_words));
       if (_words.length < 12) throw const Problem('There was too little to judge. Talk for a bit longer next time.');
-      final v = await verdict(a, _judge, _context, _turns);
+      final v = await verdict(a, _judge, kind.value, _context, _turns);
       if (!mounted) return;
       setState(() => _verdict = v);
       await saveSession(Session(
-          id: DateTime.now().millisecondsSinceEpoch, title: '${_judge.title}: ${_about.text.trim().isEmpty ? 'pitch' : _about.text.trim()}', report: _report!, words: _words, decision: v.decision));
+          id: DateTime.now().millisecondsSinceEpoch, title: '${_judge.title}: ${_interview ? kind.value.name : _about.text.trim().isEmpty ? 'practice' : _about.text.trim()}', report: _report!, words: _words, decision: v.decision));
     } catch (e) {
       if (mounted) setState(() => _problem = explain(e));
     }
@@ -174,7 +199,7 @@ class _JudgeScreenState extends State<JudgeScreen> {
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: Listenable.merge([_rec, access, deckForJudge]),
         builder: (context, _) {
-          final t = Theme.of(context).textTheme, v = _verdict, r = _report;
+          final t = Theme.of(context).textTheme, v = _verdict, r = _report, asked = _turns.where((x) => !x.mine).lastOrNull?.text;
           Widget points(String title, List<String> all) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(title, style: t.titleLarge),
                 if (all.isEmpty) const Text('Nothing yet.'),
@@ -182,15 +207,16 @@ class _JudgeScreenState extends State<JudgeScreen> {
               ]);
           if (_rec.on) {
             return Page(center: true, children: [
+              if (asked != null) Asked(asked, loud: _mood == _Mood.talking),
               Clock(_rec.live.time, _limit),
               LiveLine(points: _rec.points),
               Cue(
                 switch (_mood) {
-                  _Mood.talking => _turns.last.text,
-                  _Mood.thinking => 'The judge is thinking. Keep going.',
-                  _Mood.listening => _rec.live.time < 5 ? 'Start pitching. The judge will cut in when you leave an opening.' : 'The judge is listening.',
+                  _Mood.talking => 'Listen to the $_them.',
+                  _Mood.thinking => 'The $_them is thinking. Keep going.',
+                  _Mood.listening when _rec.live.time < 5 => _interview ? 'Your turn. Follow-ups will come.' : 'Start whenever you like. The $_them will cut in when you leave an opening.',
+                  _Mood.listening => 'The $_them is listening.',
                 },
-                loud: _mood == _Mood.talking,
               ),
               if (_problem.isNotEmpty) ProblemBox(_problem),
               SizedBox(width: double.infinity, child: FilledButton(onPressed: _finish, child: const Text('I’m done'))),
@@ -199,7 +225,7 @@ class _JudgeScreenState extends State<JudgeScreen> {
           }
           if (r != null) {
             return Page(children: [
-              Text(v?.decision ?? 'The judge is deciding', style: t.headlineMedium),
+              Text(v?.decision ?? 'The $_them is deciding', style: t.headlineMedium),
               if (_problem.isNotEmpty) ProblemBox(_problem) else if (v == null) const Busy('Weighing up what you said'),
               if (v != null) ...[
                 points('What worked', v.convinced),
@@ -220,15 +246,34 @@ class _JudgeScreenState extends State<JudgeScreen> {
             ]);
           }
           return Page(children: [
-            Text('Face a judge who cuts you off.', style: t.displayLarge),
-            Text('Pitch for up to three minutes. When you get vague, dodge, or drift, the judge interrupts out loud and you have to answer on the spot.', style: t.bodyLarge),
-            Choice(title: 'Who is listening?', options: {for (final j in JudgeKind.values) j: j.title}, value: _judge, onPick: (j) => setState(() => _judge = j)),
-            TextField(controller: _about, maxLength: 300, decoration: const InputDecoration(labelText: 'What should they know first? (optional)', counterText: '')),
+            Text(_interview ? 'Sit a practice interview.' : 'Take the hard questions early.', style: t.displayLarge),
+            Text(
+                _interview
+                    ? 'You get a question out loud, you answer out loud, and the follow-ups come from what you just said.'
+                    : 'Talk for up to three minutes. When you get vague, dodge, or drift, they interrupt out loud and you answer on the spot.',
+                style: t.bodyLarge),
+            Choice(title: 'Who is asking?', options: {for (final j in JudgeKind.values) j: j.title}, value: _judge, onPick: (j) => setState(() => _judge = j)),
+            if (_interview) ...[
+              const KindPicker(),
+              const QuestionCard(),
+              Choice(title: 'How long?', options: const {5: '5 min', 10: '10 min', 15: '15 min'}, value: _minutes, onPick: (m) => setState(() => _minutes = m)),
+              Row(children: [
+                Expanded(
+                  child: Text(
+                      prep.value.ready
+                          ? 'They have read ${[if (prep.value.resume.isNotEmpty) 'your resume', if (prep.value.job.trim().isNotEmpty) 'the job post'].join(' and ')}.'
+                          : 'They have not seen your resume yet.',
+                      style: t.bodySmall),
+                ),
+                TextButton(onPressed: widget.toPrep, child: Text(prep.value.ready ? 'Change' : 'Add it')),
+              ]),
+            ] else
+              TextField(controller: _about, maxLength: 300, decoration: const InputDecoration(labelText: 'What should they know first? (optional)', counterText: '')),
             if (deckForJudge.value.isNotEmpty)
               Row(children: [Expanded(child: Text('They have read your slides.', style: t.bodySmall)), TextButton(onPressed: () => deckForJudge.value = '', child: const Text('Take them away'))]),
             if (_problem.isNotEmpty) ProblemBox(_problem),
-            SizedBox(width: double.infinity, child: FilledButton(onPressed: _begin, child: Text(access.value == null ? 'Add your key to start' : 'Walk in'))),
-            Text('Earphones help, so the microphone does not hear the judge.', style: t.bodySmall),
+            SizedBox(width: double.infinity, child: FilledButton(onPressed: _begin, child: Text(access.value == null ? 'Add your key to start' : _interview ? 'Start the interview' : 'Walk in'))),
+            Text('Earphones help, so the microphone does not hear the $_them.', style: t.bodySmall),
           ]);
         },
       );

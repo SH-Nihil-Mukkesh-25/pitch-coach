@@ -23,6 +23,16 @@ Future<Deck?> pickDeck() async {
   }
 }
 
+/// Word and text files come back as [text], a PDF as pictures of its pages. Null when the person backs out.
+Future<({String name, String? text, List<Uint8List> pages})?> pickResume() async {
+  try {
+    final r = await _ch.invokeMapMethod<String, Object?>('pickResume');
+    return r == null ? null : (name: r['name']! as String, text: r['text'] as String?, pages: [for (final p in r['pages'] as List? ?? const []) p as Uint8List]);
+  } on PlatformException catch (e) {
+    throw Problem(e.message ?? 'That file could not be read.');
+  }
+}
+
 /// Returns when the sentence has been said.
 Future<void> speak(String text) => _ch.invokeMethod<void>('speak', text).timeout(Duration(milliseconds: 4000 + text.length * 90), onTimeout: () {}).catchError((_) {});
 Future<void> hush() => _ch.invokeMethod<void>('hush').catchError((_) {});

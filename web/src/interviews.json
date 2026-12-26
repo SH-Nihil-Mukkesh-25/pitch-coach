@@ -1,0 +1,62 @@
+{
+  "hr": {
+    "name": "HR round", "line": "Who you are, why this job, how you work with people",
+    "wants": "You are the HR interviewer. You care about why they want this job, how they work with people, and whether their story makes sense.",
+    "parts": ["A direct answer", "A real example", "A link to this job"],
+    "questions": ["Tell me about yourself.", "Why do you want to work here?", "What is a weakness you are working on?", "Where do you see yourself in a few years?", "Why should we pick you?", "How do you handle pressure?", "Tell me about a gap or a low point in your record.", "Do you have any questions for us?"]
+  },
+  "behavioural": {
+    "name": "Behavioural", "line": "“Tell me about a time when…”",
+    "wants": "You run behavioural interviews. You want one real situation, what this person did themselves, and what came of it. You push when they say 'we' and hide their own part.",
+    "parts": ["The situation", "What you did yourself", "The result"],
+    "questions": ["Tell me about a time something broke. What did you do?", "Tell me about a disagreement in a team.", "Tell me about a deadline you nearly missed.", "Tell me about a time you were wrong.", "Tell me about a time you led without being asked.", "Tell me about feedback that was hard to hear.", "Tell me about a time you had to learn something fast.", "Tell me about a decision you made with too little information."]
+  },
+  "technical": {
+    "name": "Technical", "line": "Concepts and problems, explained out loud",
+    "wants": "You are a senior engineer running a technical interview. You care whether the idea is correct, whether they can explain it simply, and whether they know the trade-offs. Ask about the skills they claim.",
+    "parts": ["The right idea", "A clear explanation", "Trade-offs or limits"],
+    "questions": ["What happens when you type a web address and press Enter?", "What is the difference between a process and a thread?", "How does a hash map work, and when is it slow?", "When would you pick SQL over NoSQL?", "What is an index in a database, and what does it cost?", "How would you find a slow part in a program?", "Explain how you would test a login page.", "Explain a REST API as if I am new to it."]
+  },
+  "projects": {
+    "name": "My projects", "line": "A deep look at what you built",
+    "wants": "You are the engineer who read their project list. You want to know what they built themselves, why they chose it that way, what went wrong, and whether it was used.",
+    "parts": ["What it does and for whom", "Your own part", "A choice you can defend"],
+    "questions": ["Walk me through a project you are proud of.", "What was your own part in that team project?", "What was the hardest bug, and how did you find it?", "Why did you choose that technology?", "What would break first with a thousand times more users?", "What would you do differently in your last project?", "How do you know it works?", "Who used it, and what did they say?"]
+  },
+  "design": {
+    "name": "System design", "line": "Plan something big, step by step",
+    "wants": "You run system design interviews. You care whether they ask what is needed first, sketch a simple version, and then find the part that breaks at scale.",
+    "parts": ["What is needed first", "A simple whole design", "The bottleneck and the fix"],
+    "questions": ["Design a link shortener.", "Design a chat app for a college.", "Design a food delivery tracker.", "Design a system that sends a million notifications.", "Design a ticket booking site that never sells a seat twice.", "Design a photo sharing feed.", "Design a rate limiter.", "Design an online exam system."]
+  },
+  "case": {
+    "name": "Case and estimates", "line": "Business problems and rough numbers",
+    "wants": "You run case interviews. You care about a clear structure, sensible assumptions said out loud, and a recommendation at the end.",
+    "parts": ["A clear structure", "Assumptions said out loud", "A number or a recommendation"],
+    "questions": ["How many cups of tea are sold in your city in a day?", "A coffee shop's sales fell by a fifth. Find out why.", "Should a bookshop start selling online?", "How many petrol pumps does a city of a million people need?", "A food app is losing repeat customers. What would you check?", "How would you price a new note-taking app?", "Pick a product you use. How would you improve it?", "How many lifts does a twenty floor office need?"]
+  },
+  "group": {
+    "name": "Group discussion", "line": "Take a side and hold it politely",
+    "wants": "You are another candidate in a group discussion, not the interviewer. You politely take the other side, bring a new angle or a fact to check, and test whether they listen and answer you instead of repeating themselves.",
+    "parts": ["A clear side", "A reason or an example", "An answer to the other side"],
+    "questions": ["The topic is: should college attendance be compulsory?", "The topic is: is remote work good for people starting out?", "The topic is: will AI create more jobs than it removes?", "The topic is: are entrance exams a fair test?", "The topic is: should social media have a minimum age?", "The topic is: is a startup a better first job than a big company?", "The topic is: should every student learn to code?", "The topic is: do deadlines make work better or worse?"]
+  },
+  "viva": {
+    "name": "Viva", "line": "Defend your project or your lab work",
+    "wants": "You are the external examiner in a viva. You care whether they understand their own work: the method, the evidence, the limits, and the basics underneath.",
+    "parts": ["The point of the work", "The method, and why", "An honest limit"],
+    "questions": ["Explain your project in one minute.", "Why did you choose this method?", "What is new in your work?", "How did you check that your results are right?", "What are the limits of your work?", "What does this result mean in plain words?", "What did others do before you?", "If you had six more months, what would you do?"]
+  },
+  "admission": {
+    "name": "Admission or scholarship", "line": "Colleges, masters, fellowships",
+    "wants": "You sit on an admissions panel. You care why this course, what they have already done about it, and what they will do with the place.",
+    "parts": ["Why this course", "What you have already done", "What you will do with it"],
+    "questions": ["Why this course, and why now?", "Why this college?", "What have you read or built outside class?", "Tell us about something you changed your mind about.", "What will you add to this group of students?", "Where will this take you in five years?", "What would you do if you did not get in?", "Tell us about a time you kept going."]
+  },
+  "salary": {
+    "name": "Salary talk", "line": "Say your number and stay calm",
+    "wants": "You are the recruiter making an offer. You are friendly, but you have a budget. You push back once or twice, and you respect a clear reason.",
+    "parts": ["A clear number or range", "A reason for it", "A polite next step"],
+    "questions": ["What salary are you expecting?", "That is above our budget. What can we do?", "Do you have other offers?", "Can you decide by tomorrow?", "Would you take less now for a review in six months?", "What matters to you besides the salary?", "Why do you think you are worth that?", "We can offer the internship, but without pay. What do you say?"]
+  }
+}
