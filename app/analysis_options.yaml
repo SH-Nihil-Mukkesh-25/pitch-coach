@@ -1,0 +1,6 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  errors:
+    # Flutter 3.47 is moving Material into its own package. The old import still works on every version.
+    deprecated_member_use: ignore

@@ -1,138 +1,35 @@
-# ─── Miscellaneous ────────────────────────────────────────────────────────────
-*.class
-*.log
-*.pyc
-*.swp
-.DS_Store
-.DS_Store?
-._*
-.Spotlight-V100
-.Trashes
-ehthumbs.db
-Thumbs.db
-Desktop.ini
-.atom/
-.build/
-.buildlog/
-.history
-.svn/
-.swiftpm/
-migrate_working_dir/
-
-# ─── Editors & IDEs ───────────────────────────────────────────────────────────
-# IntelliJ / Android Studio
-*.iml
-*.ipr
-*.iws
-.idea/
-
-# VS Code
-.vscode/
-
-# ─── Secrets & Environment ────────────────────────────────────────────────────
+# Secrets
 .env
-.env.*
-!backend/.env.example
-*.pem
-*.key
-*.p12
 *.jks
 *.keystore
+key.properties
 google-services.json
-GoogleService-Info.plist
 firebase_service_account.json
-*_service_account.json
-!android/key.properties.example
-pending_uploads.json
-*.m4a
-*.mp3
-*.wav
-*.aac
 
-# ─── Python / Backend ─────────────────────────────────────────────────────────
-__pycache__/
-*.py[cod]
-*.pyo
-*.pyd
-.venv/
-venv/
-env/
-*.egg-info/
+# Built things
+target/
+node_modules/
 dist/
-*.egg
-.mypy_cache/
-.ruff_cache/
-.pytest_cache/
-htmlcov/
-.coverage
-.coverage.*
+build/
+.dart_tool/
+.flutter-plugins-dependencies
+app/android/app/src/main/jniLibs/
+app/android/.gradle/
+app/android/local.properties
+app/android/gradlew
+app/android/gradlew.bat
+app/android/gradle/wrapper/gradle-wrapper.jar
+GeneratedPluginRegistrant.*
 
-# Backend runtime data
-backend/audio_files/
-backend/slide_decks/
-backend/avatars/
-backend/*.db
-backend/*.db-shm
-backend/*.db-wal
-.wrangler/
-*.d1_backfill_checkpoint
+# Editors
+.history/
+.idea/
+.vscode/
+*.iml
 
-# ─── Flutter / Dart / Pub ─────────────────────────────────────────────────────
-**/doc/api/
-**/ios/Flutter/.last_build_id
-**/.dart_tool/
-**/.flutter-plugins
-**/.flutter-plugins-dependencies
-**/.packages
-**/.pub-cache/
-**/.pub/
-**/build/
-**/coverage/
-
-# Generated files
-*.g.dart
-*.freezed.dart
-*.mocks.dart
-
-# ─── Android ──────────────────────────────────────────────────────────────────
-**/android/app/debug
-**/android/app/profile
-**/android/app/release
-**/android/app/build
-**/android/.gradle
-**/android/captures
-**/android/local.properties
-**/android/key.properties
-!**/android/key.properties.example
-
-# ─── iOS / macOS ──────────────────────────────────────────────────────────────
-**/ios/Flutter/App.framework
-**/ios/Flutter/Flutter.framework
-**/ios/Flutter/Flutter.podspec
-**/ios/Flutter/Generated.xcconfig
-**/ios/Flutter/app.flt
-**/ios/DerivedData/
-**/ios/Pods/
-**/ios/.symlinks/
-**/ios/profile
-**/ios/debug
-**/ios/release
-**/macos/Flutter/ephemeral/
-**/macos/Pods/
-
-# ─── Windows / Linux Desktop ──────────────────────────────────────────────────
-**/windows/flutter/ephemeral/
-**/linux/flutter/ephemeral/
-
-# ─── Firebase ─────────────────────────────────────────────────────────────────
-.firebase/
-firebase-debug.log
-firestore-debug.log
-ui-debug.log
-
-# ─── Symbolication & Obfuscation ──────────────────────────────────────────────
-app.*.symbols
-app.*.map.json
-
-
-screenshots_app_backup/*
+# Left over on a laptop that had version 1
+/android/
+/ios/
+/lib/
+/backend/
+/frontend/
