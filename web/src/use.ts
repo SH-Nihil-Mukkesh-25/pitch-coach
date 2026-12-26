@@ -24,6 +24,7 @@ export function useRecorder(onLive?: (l: Live) => void) {
         if (l.time - shown.current > 0.24) { shown.current = l.time; setLive(l) }
         hook.current?.(l)
       })
+      scrollTo(0, 0) // The recording screen is shorter than the page it replaces.
       setState('on')
       return true
     } catch (e) { setError((e as Error).message); setState('idle'); return false }
